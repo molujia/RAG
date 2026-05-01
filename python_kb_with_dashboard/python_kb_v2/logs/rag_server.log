@@ -1,0 +1,54 @@
+2026-05-01 11:51:51,841 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 11:51:52,141 [INFO] vector_store - [VectorStore] saved index with 70 vectors
+2026-05-01 11:51:52,142 [INFO] kb_manager - [KB] refreshed vector store from sqlite, chunks=70
+2026-05-01 11:51:52,142 [INFO] rag_server - [Migration] migrated 1 legacy markdown files into sqlite
+2026-05-01 11:51:52,147 [INFO] retriever - [BM25] rebuilt index with 70 docs
+2026-05-01 11:51:52,154 [INFO] rag_server - starting test server on http://0.0.0.0:18080
+2026-05-01 11:51:52,157 [INFO] stats_service - [Cleanup] removed 0 expired miss questions older than 90 days
+2026-05-01 11:51:52,167 [INFO] rag_server - server thread serving on http://0.0.0.0:18080
+2026-05-01 11:51:52,167 [INFO] rag_server - starting main server on http://127.0.0.1:8080
+2026-05-01 11:51:52,168 [INFO] rag_server - dashboard available at http://127.0.0.1:8080/__dashboard
+2026-05-01 12:10:41,937 [INFO] vector_store - [VectorStore] loaded index with 70 vectors
+2026-05-01 12:10:41,951 [INFO] retriever - [BM25] rebuilt index with 70 docs
+2026-05-01 12:10:41,959 [INFO] rag_server - starting test server on http://0.0.0.0:18080
+2026-05-01 12:10:41,963 [INFO] stats_service - [Cleanup] removed 0 expired miss questions older than 90 days
+2026-05-01 12:10:41,986 [INFO] rag_server - server thread serving on http://0.0.0.0:18080
+2026-05-01 12:10:41,986 [INFO] rag_server - starting main server on http://127.0.0.1:8080
+2026-05-01 12:10:41,988 [INFO] rag_server - dashboard available at http://127.0.0.1:8080/__dashboard
+2026-05-01 12:14:36,109 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 12:14:36,275 [INFO] vector_store - [VectorStore] saved index with 135 vectors
+2026-05-01 12:14:36,276 [INFO] kb_manager - [KB] refreshed vector store from sqlite, chunks=135
+2026-05-01 12:14:36,279 [ERROR] rag_server - [server] unexpected error: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\Users\\22646\\AppData\\Local\\Temp\\tmpr3h_6_ui.md'
+Traceback (most recent call last):
+  File "C:\Users\22646\AppData\Local\Programs\Python\Python39\lib\site-packages\flask\app.py", line 917, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\22646\AppData\Local\Programs\Python\Python39\lib\site-packages\flask\app.py", line 902, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+  File "C:\Users\22646\Desktop\各种测试\知识库构建\python_new\python_kb_with_dashboard\python_kb_v2\server.py", line 683, in user_kb_upload
+    os.unlink(tmp.name)
+PermissionError: [WinError 32] 另一个程序正在使用此文件，进程无法访问。: 'C:\\Users\\22646\\AppData\\Local\\Temp\\tmpr3h_6_ui.md'
+
+2026-05-01 12:21:44,788 [INFO] vector_store - [VectorStore] loaded index with 135 vectors
+2026-05-01 12:21:44,808 [INFO] retriever - [BM25] rebuilt index with 135 docs
+2026-05-01 12:21:44,816 [INFO] rag_server - starting test server on http://0.0.0.0:18080
+2026-05-01 12:21:44,819 [INFO] stats_service - [Cleanup] removed 0 expired miss questions older than 90 days
+2026-05-01 12:21:44,832 [INFO] rag_server - server thread serving on http://0.0.0.0:18080
+2026-05-01 12:21:44,832 [INFO] rag_server - starting main server on http://127.0.0.1:8080
+2026-05-01 12:21:44,833 [INFO] rag_server - dashboard available at http://127.0.0.1:8080/__dashboard
+2026-05-01 12:24:09,592 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 12:24:09,598 [INFO] rag_server - [search] agent=31dcabbd-5e42-4a67-9865-e278781985df hit=True n=1 elapsed=1704ms q=Ride-on toy was running but suddenly stopped. What should I do?
+2026-05-01 12:25:56,466 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 12:25:56,479 [INFO] rag_server - [search] agent=31dcabbd-5e42-4a67-9865-e278781985df hit=False n=0 elapsed=875ms q=Tractor suddenly stopped. What should I do?
+2026-05-01 12:26:22,079 [INFO] vector_store - [VectorStore] loaded index with 135 vectors
+2026-05-01 12:26:22,096 [INFO] retriever - [BM25] rebuilt index with 135 docs
+2026-05-01 12:26:22,105 [INFO] rag_server - starting test server on http://0.0.0.0:18080
+2026-05-01 12:26:22,108 [INFO] stats_service - [Cleanup] removed 0 expired miss questions older than 90 days
+2026-05-01 12:26:22,123 [INFO] rag_server - server thread serving on http://0.0.0.0:18080
+2026-05-01 12:26:22,123 [INFO] rag_server - starting main server on http://127.0.0.1:8080
+2026-05-01 12:26:22,124 [INFO] rag_server - dashboard available at http://127.0.0.1:8080/__dashboard
+2026-05-01 12:27:27,623 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 12:27:27,629 [INFO] rag_server - [search] agent=31dcabbd-5e42-4a67-9865-e278781985df hit=True n=5 elapsed=2445ms q=Tractor suddenly stopped. What should I do?
+2026-05-01 12:43:22,135 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 12:43:22,142 [INFO] rag_server - [search] agent=31dcabbd-5e42-4a67-9865-e278781985df hit=True n=5 elapsed=777ms q=tractor suddenly stops while riding, then returns to normal, possible causes and
+2026-05-01 12:48:46,531 [INFO] httpx - HTTP Request: POST https://api.openai.com/v1/embeddings "HTTP/1.1 200 OK"
+2026-05-01 12:48:46,537 [INFO] rag_server - [search] agent=31dcabbd-5e42-4a67-9865-e278781985df hit=True n=5 elapsed=1028ms q=The tractor was running but suddenly stopped. What should I do to troubleshoot t

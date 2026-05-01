@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RAG KB · Live Dashboard</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --panel: #161b22;
+      --panel-2: #1c232c;
+      --border: #2a323d;
+      --text: #c9d1d9;
+      --text-dim: #8b949e;
+      --accent: #58a6ff;
+      --green: #3fb950;
+      --orange: #d29922;
+      --red: #f85149;
+      --code-bg: #0b0f14;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; height: 100%;
+      background: var(--bg); color: var(--text);
+      font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+            "Hiragino Sans GB", "Microsoft YaHei", monospace;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    header h1 { font-size: 14px; margin: 0; font-weight: 600; }
+    header .badges { display: flex; gap: 8px; align-items: center; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 3px 10px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--panel-2); font-size: 12px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-dim); }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.offline { background: var(--red); }
+
+    .layout { display: grid; grid-template-columns: 1fr 1fr; height: calc(100% - 48px); }
+    @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+    .pane { display: flex; flex-direction: column; min-width: 0; border-right: 1px solid var(--border); }
+    .pane:last-child { border-right: none; }
+    .pane h2 {
+      margin: 0; padding: 8px 14px;
+      font-size: 12px; font-weight: 600; color: var(--text-dim);
+      border-bottom: 1px solid var(--border); background: var(--panel);
+      letter-spacing: .5px; text-transform: uppercase;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pane h2 .controls { display: flex; gap: 8px; align-items: center; }
+    .pane h2 .controls input, .pane h2 .controls select {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 8px; font-size: 12px;
+    }
+    .pane h2 .controls button {
+      background: var(--panel-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 6px;
+      padding: 3px 10px; font-size: 12px; cursor: pointer;
+    }
+    .pane h2 .controls button:hover { background: var(--border); }
+    .pane h2 .controls label { display: inline-flex; align-items: center; gap: 4px; color: var(--text-dim); }
+
+    /* ── Stream pane ── */
+    .stream-list { flex: 1; overflow-y: auto; padding: 0; margin: 0; list-style: none; }
+    .stream-list li {
+      padding: 8px 14px; border-bottom: 1px solid var(--border); cursor: pointer;
+      display: grid; grid-template-columns: 80px 70px 1fr 70px; gap: 10px; align-items: center;
+    }
+    .stream-list li:hover { background: var(--panel-2); }
+    .stream-list li.selected { background: rgba(88,166,255,0.08); border-left: 2px solid var(--accent); padding-left: 12px; }
+    .stream-list li.flash { animation: flash .8s ease-out; }
+    @keyframes flash { from { background: rgba(63,185,80,.18); } to { background: transparent; } }
+    .meta-time { font-size: 11px; color: var(--text-dim); }
+    .meta-method {
+      font-weight: 600; font-size: 11px; text-align: center;
+      padding: 2px 6px; border-radius: 4px;
+    }
+    .meta-method.GET    { color: #79c0ff; background: rgba(121,192,255,.1); }
+    .meta-method.POST   { color: #d2a8ff; background: rgba(210,168,255,.1); }
+    .meta-method.DELETE { color: #f85149; background: rgba(248,81,73,.1); }
+    .meta-path { color: var(--text); font-family: ui-monospace, "JetBrains Mono", "Cascadia Code", "Fira Code", monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta-status { text-align: right; font-variant-numeric: tabular-nums; }
+    .meta-status.ok    { color: var(--green); }
+    .meta-status.warn  { color: var(--orange); }
+    .meta-status.err   { color: var(--red); }
+    .meta-elapsed { color: var(--text-dim); font-size: 11px; }
+
+    /* ── Detail pane ── */
+    .detail { flex: 1; overflow-y: auto; padding: 14px 16px; }
+    .detail .empty { color: var(--text-dim); text-align: center; padding: 60px 20px; }
+    .kvs { display: grid; grid-template-columns: 110px 1fr; gap: 4px 14px; margin-bottom: 16px; font-size: 12px; }
+    .kvs dt { color: var(--text-dim); }
+    .kvs dd { margin: 0; word-break: break-all; }
+    .section-title { color: var(--text-dim); font-size: 11px; letter-spacing: .5px; text-transform: uppercase; margin: 14px 0 6px; }
+    pre.code {
+      background: var(--code-bg); border: 1px solid var(--border); border-radius: 6px;
+      padding: 10px 12px; overflow: auto; font-family: ui-monospace, "JetBrains Mono", monospace;
+      font-size: 12px; color: #e6edf3; margin: 0; max-height: 320px;
+    }
+
+    /* ── Footer summary ── */
+    .summary {
+      display: flex; gap: 16px; padding: 8px 14px;
+      background: var(--panel); border-top: 1px solid var(--border);
+      font-size: 12px; color: var(--text-dim);
+    }
+    .summary span b { color: var(--text); font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📡 RAG Knowledge Base · Live Dashboard</h1>
+    <div class="badges">
+      <span class="badge"><span id="conn-dot" class="dot offline"></span><span id="conn-text">connecting…</span></span>
+      <span class="badge">total <b id="stat-total" style="color:var(--text)">0</b></span>
+      <span class="badge">errors <b id="stat-errors" style="color:var(--red)">0</b></span>
+      <span class="badge">avg <b id="stat-avg" style="color:var(--text)">0</b> ms</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- 左：实时请求流 -->
+    <div class="pane">
+      <h2>
+        <span>实时请求</span>
+        <span class="controls">
+          <label><input type="checkbox" id="autoscroll" checked /> autoscroll</label>
+          <select id="filter-path">
+            <option value="">全部路径</option>
+            <option value="/internal/">/internal/*</option>
+            <option value="/test/">/test/*</option>
+            <option value="/files">/files</option>
+            <option value="/health">/health</option>
+            <option value="/">/  (VAPI 入口)</option>
+          </select>
+          <input type="text" id="filter-agent" placeholder="agentId 过滤" size="14" />
+          <button id="btn-clear">清空</button>
+        </span>
+      </h2>
+      <ul class="stream-list" id="stream"></ul>
+      <div class="summary">
+        <span>提示：点击任意行查看请求/响应原文。</span>
+      </div>
+    </div>
+
+    <!-- 右：详情 -->
+    <div class="pane">
+      <h2>
+        <span>详情</span>
+        <span class="controls">
+          <button id="btn-copy">复制 JSON</button>
+        </span>
+      </h2>
+      <div class="detail" id="detail">
+        <div class="empty">← 点击左侧任意请求查看详细的 request / response 内容。</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const streamEl = $("stream");
+    const detailEl = $("detail");
+
+    let logs = [];           // 内存中的最新 N 条
+    let selectedId = null;
+    const MAX_RENDER = 500;
+
+    // ─── 连接 SSE ───
+    function connect() {
+      const evt = new EventSource("__dashboard/stream");
+      evt.addEventListener("hello", () => setConn(true));
+      evt.addEventListener("log", (e) => {
+        const data = JSON.parse(e.data);
+        appendLog(data, /* fromStream */ true);
+      });
+      evt.onerror = () => setConn(false);
+      evt.onopen = () => setConn(true);
+    }
+
+    function setConn(ok) {
+      $("conn-dot").className = "dot " + (ok ? "live" : "offline");
+      $("conn-text").textContent = ok ? "live" : "disconnected";
+    }
+
+    // ─── 渲染 ───
+    function passesFilter(item) {
+      const pf = $("filter-path").value;
+      const af = $("filter-agent").value.trim();
+      if (pf && !item.path.startsWith(pf)) return false;
+      if (af && (item.agent_id || "") !== af) return false;
+      return true;
+    }
+
+    function rowHtml(item) {
+      const t = (item.created_at || "").slice(11);
+      const status = item.status_code || 0;
+      let statusCls = "ok";
+      if (status >= 500) statusCls = "err";
+      else if (status >= 400) statusCls = "warn";
+      return `
+        <li data-id="${item.id || item.request_id}" class="${item.id === selectedId ? 'selected' : ''}">
+          <span class="meta-time">${escapeHtml(t)}</span>
+          <span class="meta-method ${item.method}">${item.method}</span>
+          <span class="meta-path" title="${escapeHtml(item.path)}">${escapeHtml(item.path)}</span>
+          <span>
+            <div class="meta-status ${statusCls}">${status}</div>
+            <div class="meta-elapsed">${item.elapsed_ms} ms</div>
+          </span>
+        </li>`;
+    }
+
+    function rerender() {
+      const visible = logs.filter(passesFilter).slice(0, MAX_RENDER);
+      streamEl.innerHTML = visible.map(rowHtml).join("");
+      streamEl.querySelectorAll("li").forEach(li => {
+        li.addEventListener("click", () => selectById(li.dataset.id));
+      });
+    }
+
+    function appendLog(item, fromStream) {
+      // 去重：以 id 优先，其次 request_id
+      const key = (x) => x.id != null ? `id:${x.id}` : `rid:${x.request_id}`;
+      const existing = new Set(logs.map(key));
+      if (existing.has(key(item))) return;
+
+      logs.unshift(item);
+      if (logs.length > 2000) logs.length = 2000;
+
+      if (passesFilter(item)) {
+        streamEl.insertAdjacentHTML("afterbegin", rowHtml(item));
+        const first = streamEl.firstElementChild;
+        if (first) {
+          first.classList.add("flash");
+          first.addEventListener("click", () => selectById(first.dataset.id));
+        }
+        if ($("autoscroll").checked) streamEl.scrollTop = 0;
+      }
+      updateSummary();
+    }
+
+    function selectById(rawId) {
+      const item = logs.find(x => String(x.id) === String(rawId) || x.request_id === rawId);
+      if (!item) return;
+      selectedId = item.id;
+      streamEl.querySelectorAll("li").forEach(li => {
+        li.classList.toggle("selected", String(li.dataset.id) === String(rawId));
+      });
+
+      const reqBody = formatJson(item.request_body);
+      const respBody = formatJson(item.response_body);
+
+      detailEl.innerHTML = `
+        <dl class="kvs">
+          <dt>Time</dt><dd>${escapeHtml(item.created_at || "-")}</dd>
+          <dt>Request ID</dt><dd>${escapeHtml(item.request_id || "-")}</dd>
+          <dt>Method</dt><dd>${escapeHtml(item.method)} <span class="meta-elapsed">${item.elapsed_ms} ms</span></dd>
+          <dt>Path</dt><dd>${escapeHtml(item.path)}</dd>
+          <dt>Status</dt><dd>${item.status_code}</dd>
+          <dt>Server Port</dt><dd>${item.server_port ?? "-"}</dd>
+          <dt>Agent</dt><dd>${escapeHtml(item.agent_id || "-")}</dd>
+          ${item.error ? `<dt>Error</dt><dd style="color:var(--red)">${escapeHtml(item.error)}</dd>` : ""}
+        </dl>
+        <div class="section-title">Request body</div>
+        <pre class="code">${escapeHtml(reqBody) || "<empty>"}</pre>
+        <div class="section-title">Response body</div>
+        <pre class="code">${escapeHtml(respBody) || "<empty>"}</pre>
+      `;
+    }
+
+    function formatJson(text) {
+      if (!text) return "";
+      try { return JSON.stringify(JSON.parse(text), null, 2); }
+      catch { return text; }
+    }
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[c]));
+    }
+
+    // ─── 初始历史 + 摘要 ───
+    async function loadHistory() {
+      const r = await fetch("__dashboard/logs?limit=200");
+      const data = await r.json();
+      logs = data.logs || [];
+      rerender();
+      updateSummary();
+    }
+    async function updateSummary() {
+      try {
+        const r = await fetch("__dashboard/summary");
+        const s = await r.json();
+        $("stat-total").textContent = s.total;
+        $("stat-errors").textContent = s.errors;
+        $("stat-avg").textContent = s.avgElapsedMs;
+      } catch {}
+    }
+
+    // ─── 控件 ───
+    $("filter-path").addEventListener("change", rerender);
+    $("filter-agent").addEventListener("input", () => {
+      clearTimeout(window.__rt);
+      window.__rt = setTimeout(rerender, 200);
+    });
+    $("btn-clear").addEventListener("click", async () => {
+      if (!confirm("清空 Dashboard 历史日志？(SQLite 中的 request_logs)")) return;
+      await fetch("__dashboard/clear", { method: "POST", headers: {"Content-Type":"application/json"}, body: "{}" });
+      logs = [];
+      selectedId = null;
+      detailEl.innerHTML = `<div class="empty">已清空。新请求进来后会重新出现在这里。</div>`;
+      rerender();
+      updateSummary();
+    });
+    $("btn-copy").addEventListener("click", async () => {
+      const item = logs.find(x => x.id === selectedId);
+      if (!item) return;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(item, null, 2));
+        const b = $("btn-copy"); b.textContent = "已复制"; setTimeout(() => b.textContent = "复制 JSON", 1500);
+      } catch {}
+    });
+
+    loadHistory();
+    connect();
+    setInterval(updateSummary, 5000);
+  </script>
+</body>
+</html>

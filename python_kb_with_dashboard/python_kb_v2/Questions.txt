@@ -1,0 +1,21 @@
+# 问题文件示例 —— 替换成你自己的问题即可
+# 格式：每行一个问题，# 开头为注释，空行跳过
+
+# 零件相关
+What is the Part No of Trailer wheel bushing?
+How many driving wheels does the tractor have?
+What size is the fuse?
+
+# 规格参数
+What is the maximum speed of the ride-on toy?
+What is the maximum weight capacity?
+What is the battery voltage and capacity?
+
+# 操作与维护
+How long should I charge the battery before first use?
+How do I reset the fuse after it trips?
+What should I do if the battery leaks?
+
+# 安装
+How do I attach the trailer to the tractor body?
+How do I install the roof?
